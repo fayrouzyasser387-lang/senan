@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سِنّان: مرضى لعيادات كلية الأسنان</title>
+<meta name="claude:search" content="نموذج أولي لمنصة تربط مرضى الأسنان بطلاب السنوات الإكلينيكية. المريض يصف شكواه، والمشرف يصنف الحالة، والطالب يفلتر الحالات حسب متطلبه ويحجزها. البيانات تجريبية.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef5f4;--card:#fff;--ink:#12302f;--mut:#557170;--line:#c9dcda;--brand:#0b6e69;--on:#fff;--warn:#a84b12;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1f1f;--card:#172b2b;--ink:#e6f2f0;--mut:#9dbab7;--line:#2e4a49;--brand:#5cc9bf;--on:#06201e;--warn:#f0a56c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1f1f;--card:#172b2b;--ink:#e6f2f0;--mut:#9dbab7;--line:#2e4a49;--brand:#5cc9bf;--on:#06201e;--warn:#f0a56c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Alexandria,Tahoma,sans-serif}
+main{max-width:620px;margin:auto;padding:16px}
+h1{margin:0;font-size:2rem;color:var(--brand)}
+nav{display:flex;gap:6px;margin:14px 0}
+button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px}
+button{cursor:pointer}
+nav button{flex:1}
+.on,.go{background:var(--brand);color:var(--on);border-color:var(--brand)}
+label{display:block;margin-bottom:10px}
+label>*{display:block;width:100%}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+article p{margin:4px 0}
+article img{max-width:100%;max-height:180px;border-radius:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row select{flex:1}
+small{color:var(--mut)}
+.u{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>سِنّان</h1>
+<div>حالتك علاج ليك، ومتطلب لطالب أسنان.</div>
+<p class="u" id="disc">للدراسة فقط، اسأل متخصص. (For study only, ask a professional.)</p>
+<nav id="nav"></nav>
+<div id="view"></div>
+<p id="msg" role="status" class="u"></p>
+<small>نموذج تجريبي: البيانات بتتحفظ على الجهاز ده بس. الدخول والاقتراح للعرض ومش حماية أو AI حقيقي.</small>
+</main>
+<script>
+const types=['حشو عصب','حشو عادي','خلع','طقم أسنان','تنظيف جير','طربوش'];
+const teeth=['أمامي','ضاحك','ضرس','الفم كله'];
+let cases=[
+{name:'أحمد',text:'ألم شديد بالليل في ضرس تحت',type:'حشو عصب',tooth:'ضرس',time:'الصبح'},
+{name:'منى',text:'ضرس مكسور ومش نافع يتصلح',type:'خلع',tooth:'ضرس',time:'بعد الظهر'},
+{name:'الحاج سيد',text:'محتاج طقم كامل',type:'طقم أسنان',tooth:'الفم كله',time:'الصبح'},
+{name:'سارة',text:'سواد في سنة قدام',type:'',tooth:'',time:'الصبح'}];
+let tab=0,fType='',fTooth='',user='';
+try{cases=JSON.parse(localStorage.getItem('senan'))||cases}catch(e){}
+const save=()=>{try{localStorage.setItem('senan',JSON.stringify(cases));return true}catch(e){$('msg').textContent='المتصفح مقدرش يحفظ البيانات.';return false}};
+const accounts={student:['1234',2],super:['1234',1]};
+function login(){const a=accounts[$('u').value.trim()];if(!a||a[0]!==$('pw').value){$('msg').textContent='بيانات الدخول غلط.';return}tab=a[1];user=$('u').value.trim();$('msg').textContent='';render()}
+function suggest(i){const t=cases[i].text;const rules=[[/ليل|عصب|نبض/,'حشو عصب'],[/مكسور|خلع/,'خلع'],[/طقم/,'طقم أسنان'],[/جير|لثة/,'تنظيف جير'],[/سواد|تسوس/,'حشو عادي']];const g=rules.filter(r=>r[0].test(t)).map(r=>r[1]);if(g.length===1){$('ty'+i).value=g[0];$('msg').textContent='اقتراح بالكلمات المفتاحية: '+g[0]+'. راجعه قبل الاعتماد.'}else if(g.length>1){$('msg').textContent='الشكوى فيها أكتر من احتمال ('+g.join(' أو ')+'). صنّف يدويًا.'}else $('msg').textContent='مفيش اقتراح، صنّف يدويًا.'}
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const opts=(a,sel,first)=>(first?`<option value="">${first}</option>`:'')+a.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('');
+const card=(c,extra)=>`<article><p><b>${c.type||'لسه متصنفتش'}</b> ${c.tooth?'، '+c.tooth:''}</p><p>${esc(c.text)}</p>${c.img?`<img src="${c.img}" alt="صورة الحالة">`:''}<p><small>${esc(c.name)}، متاح ${c.time}</small></p>${extra}</article>`;
+function render(){
+$('nav').innerHTML=['أنا مريض','المشرف (فرز)','أنا طالب'].map((t,i)=>`<button class="${i===tab?'on':''}" onclick="tab=${i};$('msg').textContent='';render()">${t}</button>`).join('');
+let h='';
+if(tab&&!user){$('view').innerHTML='<article><p>دخول تجريبي: student أو super، وكلمة السر 1234</p><label>اسم المستخدم<input id="u"></label><label>كلمة السر<input id="pw" type="password"></label><button class="go" onclick="login()">دخول</button></article>';return}
+if((tab===1&&user!=='super')||(tab===2&&user!=='student')){$('view').innerHTML='<p>الصفحة دي لحساب تاني.</p><button onclick="user=\'\';render()">خروج</button>';return}
+if(tab===0)h=`<article><p class="u">استخدم اسم ورقم موبايل وهميين بس. ممنوع أي بيانات حقيقية.</p><label>اسمك<input id="n"></label><label>رقم الموبايل<input id="p" type="tel"></label><label>بتشتكي من إيه؟<textarea id="t" rows="3"></textarea></label><label>صورة (اختياري)<input id="f" type="file" accept="image/*"></label><label>تقدر تيجي إمتى؟<select id="w">${opts(['الصبح','بعد الظهر'])}</select></label><label class="row"><input id="ok" type="checkbox" style="width:auto"><span style="width:auto">موافق إن طالب يعالجني تحت إشراف</span></label><button class="go" onclick="add()">ابعت الحالة</button></article>`;
+if(tab===1){h=cases.map((c,i)=>c.type?'':card(c,`<div class="row"><select id="ty${i}" aria-label="التصنيف">${opts(types,'','اختار التصنيف')}</select><select id="th${i}" aria-label="نوع السنة">${opts(teeth,'','اختار السنة')}</select><button class="go" onclick="sort(${i})">اعتمد التصنيف</button><button onclick="suggest(${i})">اقترح تصنيف</button></div>`)).join('')||'<p>مفيش حالات مستنية فرز.</p>'}
+if(tab===2){const l=cases.map((c,i)=>[c,i]).filter(([c])=>c.type&&(!fType||c.type===fType)&&(!fTooth||c.tooth===fTooth));
+h=`<div class="row"><select aria-label="المتطلب" onchange="fType=this.value;render()">${opts(types,fType,'كل المتطلبات')}</select><select aria-label="نوع السنة" onchange="fTooth=this.value;render()">${opts(teeth,fTooth,'كل الأسنان')}</select></div>`+(l.map(([c,i])=>card(c,c.booked?`<p class="u">محجوزة ليك. ${c.phone?'رقم المريض: '+esc(c.phone):'(حالة تجريبية من غير رقم)'}</p><button onclick="book(${i},false)">إلغاء الحجز</button>`:`<button class="go" onclick="book(${i},true)">احجز الحالة</button>`)).join('')||'<p>مفيش حالات مطابقة دلوقتي. جرّب فلتر تاني.</p>')}
+$('view').innerHTML=(user&&tab?'<button onclick="user=\'\';render()">خروج</button>':'')+h}
+function add(){
+const name=$('n').value.trim(),phone=$('p').value.trim(),text=$('t').value.trim();
+if(!name||!phone||!text||!$('ok').checked){$('msg').textContent='اكتب الاسم والموبايل والشكوى، وعلّم على الموافقة.';return}
+if(!/^\+?\d{8,15}$/.test(phone)){$('msg').textContent='رقم الموبايل لازم أرقام بس (8 لـ 15 رقم).';return}
+const c={name,phone,text,type:'',tooth:'',time:$('w').value},f=$('f').files[0];
+const done=()=>{cases.push(c);if(!save()){cases.pop();return}render();$('msg').textContent='حالتك وصلت، والمشرف هيراجعها.'};
+if(f&&f.size>500000){$('msg').textContent='الصورة كبيرة. اختار صورة أصغر من 500 كيلوبايت.';return}
+if(f){const r=new FileReader();r.onload=()=>{c.img=r.result;done()};r.readAsDataURL(f)}else done()}
+function sort(i){if(!$('ty'+i).value||!$('th'+i).value){$('msg').textContent='اختار التصنيف ونوع السنة الأول.';return}cases[i].type=$('ty'+i).value;cases[i].tooth=$('th'+i).value;save();render();$('msg').textContent='الحالة ظهرت للطلاب.'}
+function book(i,v){cases[i].booked=v;save();render()}
+render();
+</script>
+</body>
+</html>
